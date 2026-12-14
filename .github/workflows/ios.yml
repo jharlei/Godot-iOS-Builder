@@ -48,7 +48,7 @@ jobs:
           xcodebuild -quiet -project Jogo.xcodeproj -scheme Jogo -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/DD" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO DEVELOPMENT_TEAM="" ARCHS=arm64 build
           mkdir Payload
           ditto "$RUNNER_TEMP/DD/Build/Products/Release-iphoneos/Jogo.app" Payload/Jogo.app
-          lipo -verify_arch arm64 Payload/Jogo.app/Jogo
+          lipo Payload/Jogo.app/Jogo -verify_arch arm64
           find Payload -iname '*.pck' | grep .
           zip -qry "$GITHUB_WORKSPACE/Modelo.ipa" Payload
           unzip -tq "$GITHUB_WORKSPACE/Modelo.ipa"
