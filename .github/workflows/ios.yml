@@ -4,7 +4,7 @@ permissions:
   contents: read
 jobs:
   ios:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -25,8 +25,19 @@ jobs:
         run: |
           editor="$RUNNER_TEMP/Godot.app/Contents/MacOS/Godot"
           mkdir "$RUNNER_TEMP/out"
+          cat > icon.svg <<'SVG'
+          <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+            <rect width="1024" height="1024" fill="#101934"/>
+            <circle cx="512" cy="512" r="364" fill="#55ded2"/>
+            <path d="M410 306L735 512L410 718Z" fill="#101934"/>
+          </svg>
+          SVG
+          sed -i '' '/^config\/name=/a\
+          config/icon="res://icon.svg"
+          ' project.godot
           "$editor" --headless --import
-          "$editor" --headless --export-release iOS "$RUNNER_TEMP/out/Jogo.ipa" || test -d "$RUNNER_TEMP/out/Jogo.xcodeproj"
+          "$editor" --headless --export-release iOS "$RUNNER_TEMP/out/Jogo.ipa"
+          test -s "$RUNNER_TEMP/out/Jogo.xcodeproj/project.pbxproj"
       - name: Build unsigned arm64 app
         run: |
           cd "$RUNNER_TEMP/out"
