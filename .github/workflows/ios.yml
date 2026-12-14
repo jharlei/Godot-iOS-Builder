@@ -12,6 +12,10 @@ jobs:
           persist-credentials: false
       - name: Install Godot 4.7.1
         run: |
+          xcode=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+          test -d "$xcode/Contents/Developer"
+          echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"
+          echo "$xcode"
           cd "$RUNNER_TEMP"
           base=https://github.com/godotengine/godot/releases/download/4.7.1-stable
           curl -fsSL --retry 3 "$base/Godot_v4.7.1-stable_macos.universal.zip" -o editor.zip
