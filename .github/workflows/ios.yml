@@ -1,0 +1,45 @@
+name: Godot iOS
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Godot 4.7.1
+        run: |
+          cd "$RUNNER_TEMP"
+          base=https://github.com/godotengine/godot/releases/download/4.7.1-stable
+          curl -fsSL --retry 3 "$base/Godot_v4.7.1-stable_macos.universal.zip" -o editor.zip
+          ditto -xk editor.zip .
+          curl -fsSL --retry 3 "$base/Godot_v4.7.1-stable_export_templates.tpz" -o templates.zip
+          dest="$HOME/Library/Application Support/Godot/export_templates/4.7.1.stable"
+          mkdir -p "$dest"
+          unzip -jo templates.zip 'templates/ios.zip' 'templates/version.txt' -d "$dest"
+          ./Godot.app/Contents/MacOS/Godot --version
+      - name: Export Xcode project
+        run: |
+          editor="$RUNNER_TEMP/Godot.app/Contents/MacOS/Godot"
+          mkdir "$RUNNER_TEMP/out"
+          "$editor" --headless --import
+          "$editor" --headless --export-release iOS "$RUNNER_TEMP/out/Jogo.ipa" || test -d "$RUNNER_TEMP/out/Jogo.xcodeproj"
+      - name: Build unsigned arm64 app
+        run: |
+          cd "$RUNNER_TEMP/out"
+          xcodebuild -quiet -project Jogo.xcodeproj -scheme Jogo -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/DD" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO DEVELOPMENT_TEAM="" ARCHS=arm64 build
+          mkdir Payload
+          ditto "$RUNNER_TEMP/DD/Build/Products/Release-iphoneos/Jogo.app" Payload/Jogo.app
+          lipo -verify_arch arm64 Payload/Jogo.app/Jogo
+          find Payload -iname '*.pck' | grep .
+          zip -qry "$GITHUB_WORKSPACE/Modelo.ipa" Payload
+          unzip -tq "$GITHUB_WORKSPACE/Modelo.ipa"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Godot-iOS
+          path: Modelo.ipa
+          retention-days: 3
+          if-no-files-found: error
